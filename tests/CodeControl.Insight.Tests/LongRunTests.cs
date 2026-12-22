@@ -34,7 +34,9 @@ public class LongRunTests(ITestOutputHelper output)
 
         var end = DateTime.UtcNow + duration;
         var warmUp = DateTime.UtcNow + duration / 4;
-        long baseline = 0, peak = 0, cycles = 0;
+        (long Heap, long Process)? baseline = null;
+        (long Heap, long Process) peak = default;
+        long cycles = 0;
         var maxQueue = 0;
         while (DateTime.UtcNow < end)
         {
@@ -48,9 +50,10 @@ public class LongRunTests(ITestOutputHelper output)
 
             maxQueue = Math.Max(maxQueue, app.Live.Diagnostics.InboundQueue);
             if (cycles % 50 != 0) continue;
-            var memory = GC.GetTotalMemory(forceFullCollection: true);
-            if (baseline == 0 && DateTime.UtcNow > warmUp) baseline = memory;
-            if (baseline != 0) peak = Math.Max(peak, memory);
+            if (DateTime.UtcNow < warmUp) continue;
+            var memory = MeasureMemory();
+            baseline ??= memory;
+            peak = (Math.Max(peak.Heap, memory.Heap), Math.Max(peak.Process, memory.Process));
         }
 
         foreach (var (board, _, _) in boards)
@@ -64,12 +67,27 @@ public class LongRunTests(ITestOutputHelper output)
         await TestHost.Until(() => app.Live.Diagnostics is { InboundQueue: 0, HistoryQueue: 0 }, 30);
 
         var diagnostics = app.Live.Diagnostics;
-        output.WriteLine($"{duration}: {diagnostics.Received} mensagens, {diagnostics.HistoryWritten} registros, fila máxima {maxQueue}, memória {baseline / 1024 / 1024.0:0.0} -> {peak / 1024 / 1024.0:0.0} MB");
+        var start = baseline ?? throw new InvalidOperationException("O teste foi curto demais para medir a memória.");
+        output.WriteLine($"{duration}: {diagnostics.Received} mensagens, {diagnostics.HistoryWritten} registros, fila máxima {maxQueue}, objetos {Mb(start.Heap)} -> {Mb(peak.Heap)} MB, processo {Mb(start.Process)} -> {Mb(peak.Process)} MB");
         Assert.True(diagnostics.Received > cycles * BoardCount / 2);
         Assert.Equal(0, diagnostics.HistoryLost);
         Assert.Null(diagnostics.DatabaseError);
         Assert.True(maxQueue < 1000, $"a fila de entrada chegou a {maxQueue}");
-        Assert.True(peak - baseline < 40 * 1024 * 1024, $"a memória cresceu de {baseline:N0} para {peak:N0} bytes");
+        Assert.True(start.Heap > 0 && start.Process > 0, "a medição de memória não é válida");
+        Assert.True(peak.Heap - start.Heap < 40 * 1024 * 1024, "os objetos em memória cresceram além do limite");
+        Assert.True(peak.Process - start.Process < 150 * 1024 * 1024, "a memória do processo cresceu além do limite");
         foreach (var (board, _, _) in boards) await board.DisposeAsync();
     }
+
+    // GC.GetTotalMemory devolveu valores negativos em execuções de horas; o tamanho do heap após a coleta é confiável.
+    private static (long Heap, long Process) MeasureMemory()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        return (GC.GetGCMemoryInfo(GCKind.Any).HeapSizeBytes, process.PrivateMemorySize64);
+    }
+
+    private static string Mb(long bytes) => $"{bytes / 1048576.0:0.0}";
 }
