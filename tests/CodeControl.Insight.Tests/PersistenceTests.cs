@@ -1,3 +1,4 @@
+using CodeControl.Insight.Persistence.Local;
 using CodeControl.Insight.Application.Abstractions;
 using CodeControl.Insight.Application.Devices;
 using CodeControl.Insight.Application.History;
@@ -82,6 +83,19 @@ public class PersistenceTests
             Assert.NotEmpty(Directory.GetFiles(folder, "*.antes-da-restauracao-*"));
         }
         Directory.Delete(folder, true);
+    }
+
+    [Fact]
+    public async Task Copia_antes_de_atualizar_a_estrutura_e_um_banco_integro()
+    {
+        await using var app = await TestHost.StartAsync();
+        await app.Get<DeviceService>().CreateAsync("Preservado", "Sala");
+        var copy = await app.Get<LocalDatabase>().CopyBeforeUpgradeAsync(default);
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={copy}");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Name FROM Devices";
+        Assert.Equal("Preservado", await command.ExecuteScalarAsync());
     }
 
     [Fact]

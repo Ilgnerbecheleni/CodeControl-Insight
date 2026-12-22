@@ -42,7 +42,20 @@ public sealed class LocalDatabase(string path)
             await command.ExecuteNonQueryAsync(ct);
         }
         await using var db = await factory.CreateDbContextAsync(ct);
+        if ((await db.Database.GetAppliedMigrationsAsync(ct)).Any() && (await db.Database.GetPendingMigrationsAsync(ct)).Any()) await CopyBeforeUpgradeAsync(ct);
         await db.Database.MigrateAsync(ct);
+    }
+
+    /// <summary>Guarda o banco como estava antes de uma versão nova alterar a estrutura.</summary>
+    internal async Task<string> CopyBeforeUpgradeAsync(CancellationToken ct)
+    {
+        var copy = $"{Path}.antes-da-atualizacao-{DateTime.Now:yyyyMMdd-HHmmss}";
+        await using var connection = await OpenAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "VACUUM INTO $copy";
+        command.Parameters.AddWithValue("$copy", copy);
+        await command.ExecuteNonQueryAsync(ct);
+        return copy;
     }
 
     private void ApplyPendingRestore()

@@ -1,0 +1,129 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.Panels.AnalogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls"
+             xmlns:m="clr-namespace:CodeControl.Insight.Desktop.Mvvm">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource PanelFooter}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Cancelar" Command="{Binding DataContext.ClosePanelCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="0,0,10,0" />
+        <Button Content="Salvar" Style="{StaticResource Button.Primary}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsIdle}" IsDefault="True" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="24,18">
+        <c:FormField Label="Nome" IsRequired="True" Error="{Binding Errors[Name]}">
+          <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+        <CheckBox Content="Variável ativa" Style="{StaticResource Switch}" IsChecked="{Binding IsEnabled}" Margin="0,0,0,14" ToolTip="Desativada, ela deixa de ser lida, gravada e avaliada em alarmes." />
+
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.5*" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="0.7*" />
+          </Grid.ColumnDefinitions>
+          <c:FormField Label="Grandeza" IsRequired="True" Error="{Binding Errors[Quantity]}">
+            <ComboBox ItemsSource="{x:Static m:Options.Quantities}" SelectedItem="{Binding Quantity}" />
+          </c:FormField>
+          <c:FormField Grid.Column="2" Label="Unidade" Error="{Binding Errors[Unit]}">
+            <ComboBox ItemsSource="{Binding Units}" IsEditable="True" Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+          <c:FormField Grid.Column="4" Label="Decimais" Error="{Binding Errors[Decimals]}">
+            <ComboBox ItemsSource="{x:Static m:Options.Decimals}" SelectedItem="{Binding Decimals}" />
+          </c:FormField>
+        </Grid>
+
+        <TextBlock Text="Escala" Style="{StaticResource Text.Section}" Margin="0,6,0,8" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <c:FormField Label="Valor em 4 mA" IsRequired="True" Error="{Binding Errors[ScaleMin]}" Help="Quanto o sensor mede no início da faixa. Veja a etiqueta ou o manual do transmissor.">
+            <TextBox Text="{Binding ScaleMin, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+          <c:FormField Grid.Column="2" Label="Valor em 20 mA" IsRequired="True" Error="{Binding Errors[ScaleMax]}" Help="Quanto o sensor mede no fim da faixa.">
+            <TextBox Text="{Binding ScaleMax, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+        </Grid>
+
+        <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="14,12" Margin="0,0,0,16">
+          <StackPanel>
+            <TextBlock Text="Prévia da conversão" Style="{StaticResource Text.Muted}" Margin="0,0,0,8" />
+            <UniformGrid Columns="3">
+              <StackPanel>
+                <TextBlock Text="{Binding PreviewLowInput}" Style="{StaticResource Text.Muted}" />
+                <TextBlock Text="{Binding PreviewLow}" Style="{StaticResource Text.Strong}" FontSize="15" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="{Binding PreviewMiddleInput}" Style="{StaticResource Text.Muted}" />
+                <TextBlock Text="{Binding PreviewMiddle}" Style="{StaticResource Text.Strong}" FontSize="15" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="{Binding PreviewHighInput}" Style="{StaticResource Text.Muted}" />
+                <TextBlock Text="{Binding PreviewHigh}" Style="{StaticResource Text.Strong}" FontSize="15" />
+              </StackPanel>
+            </UniformGrid>
+            <TextBlock Text="{Binding PreviewNow}" Style="{StaticResource Text.Wrap}" Foreground="{DynamicResource AccentText}" Margin="0,10,0,0" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Histórico" Style="{StaticResource Text.Section}" Margin="0,0,0,4" />
+        <CheckBox Content="Gravar histórico desta variável" Style="{StaticResource Switch}" IsChecked="{Binding HistoryEnabled}" Margin="0,0,0,10" />
+        <c:FormField Label="Gravar a cada, em segundos" IsRequired="True" Error="{Binding Errors[IntervalSeconds]}">
+          <c:FormField.Visibility>
+            <MultiBinding Converter="{c:AllShow}">
+              <Binding Path="HistoryEnabled" />
+              <Binding Path="StorageMode" Converter="{c:Is}" ConverterParameter="Interval" />
+            </MultiBinding>
+          </c:FormField.Visibility>
+          <TextBox Text="{Binding Interval, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+
+        <TextBlock Text="Alarmes" Style="{StaticResource Text.Section}" Margin="0,6,0,4" />
+        <TextBlock Text="Deixe em branco se não quiser alarme." Style="{StaticResource Text.Wrap}" Margin="0,0,0,10" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <c:FormField Label="Limite inferior" Error="{Binding Errors[LowLimit]}">
+            <TextBox Text="{Binding LowLimit, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+          <c:FormField Grid.Column="2" Label="Limite superior" Error="{Binding Errors[HighLimit]}">
+            <TextBox Text="{Binding HighLimit, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+        </Grid>
+
+        <Expander Header="Opções avançadas">
+          <StackPanel>
+            <c:FormField Label="Quando gravar" Help="Gravar só quando o valor muda reduz o tamanho do banco em sinais lentos.">
+              <ComboBox ItemsSource="{x:Static m:Options.StorageModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding StorageMode}" />
+            </c:FormField>
+            <c:FormField Label="Variação mínima para gravar" Error="{Binding Errors[Deadband]}" Visibility="{Binding StorageMode, Converter={c:Show}, ConverterParameter=Deadband}">
+              <TextBox Text="{Binding Deadband, UpdateSourceTrigger=PropertyChanged}" />
+            </c:FormField>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition />
+              </Grid.ColumnDefinitions>
+              <c:FormField Label="Início da corrente, em mA" Error="{Binding Errors[InputMin]}" Help="Mude só se o sinal não for 4–20 mA. Abaixo do início, o Insight indica possível fio rompido.">
+                <TextBox Text="{Binding InputMin, UpdateSourceTrigger=PropertyChanged}" />
+              </c:FormField>
+              <c:FormField Grid.Column="2" Label="Fim da corrente, em mA" Error="{Binding Errors[InputMax]}">
+                <TextBox Text="{Binding InputMax, UpdateSourceTrigger=PropertyChanged}" />
+              </c:FormField>
+            </Grid>
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

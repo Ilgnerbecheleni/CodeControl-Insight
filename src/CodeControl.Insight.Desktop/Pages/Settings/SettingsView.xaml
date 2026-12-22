@@ -1,0 +1,33 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:CodeControl.Insight.Desktop.Pages"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls">
+  <UserControl.Resources>
+    <DataTemplate DataType="{x:Type pages:CommunicationSection}"><pages:CommunicationView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:AcquisitionSection}"><pages:AcquisitionView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:DatabaseSection}"><pages:DatabaseView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:UsersSection}"><pages:UsersView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:AppearanceSection}"><pages:AppearanceView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:BackupSection}"><pages:BackupView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:LicenseSection}"><pages:LicenseView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:DiagnosticsSection}"><pages:DiagnosticsView /></DataTemplate>
+    <DataTemplate DataType="{x:Type pages:SimulatorSection}"><pages:SimulatorView /></DataTemplate>
+  </UserControl.Resources>
+  <Grid Margin="28,0,28,24">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="210" /><ColumnDefinition Width="22" /><ColumnDefinition /></Grid.ColumnDefinitions>
+    <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" Style="{StaticResource List.Plain}" AutomationProperties.Name="Áreas de configuração">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Orientation="Horizontal">
+            <c:Icon Data="{Binding Icon, Converter={c:IconName}}" Foreground="{DynamicResource TextMuted}" />
+            <TextBlock Text="{Binding Title}" Margin="11,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <ContentControl Content="{Binding Section}" Focusable="False" MaxWidth="860" HorizontalAlignment="Stretch" />
+    </ScrollViewer>
+  </Grid>
+</UserControl>

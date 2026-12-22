@@ -3,9 +3,13 @@ using System.Net.Sockets;
 using CodeControl.Insight.Application.Abstractions;
 using CodeControl.Insight.Application.Security;
 using CodeControl.Insight.Application.Settings;
+using CodeControl.Insight.Communication.Simulation;
 using CodeControl.Insight.Dashboards;
+using CodeControl.Insight.Domain;
+using CodeControl.Insight.Domain.Acquisition;
 using CodeControl.Insight.Domain.Alarms;
 using CodeControl.Insight.Domain.Devices;
+using CodeControl.Insight.Domain.History;
 using CodeControl.Insight.Domain.Security;
 
 namespace CodeControl.Insight.Infrastructure.Hosting;
@@ -16,7 +20,7 @@ namespace CodeControl.Insight.Infrastructure.Hosting;
 /// </summary>
 public sealed class DemoSeeder(
     IDeviceRepository devices, IAlarmRepository alarms, IDashboardRepository dashboards, IUserRepository users,
-    ISettingsStore settings, ISimulator simulator, SessionService session, TimeProvider clock)
+    IHistoryStore history, ISettingsStore settings, ISimulator simulator, SessionService session, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -66,6 +70,7 @@ public sealed class DemoSeeder(
 
         await AddDashboard("Reservatório e bombas", "pumps", true, new() { ["p1"] = V(pumps, "AI2"), ["f1"] = V(pumps, "AI3"), ["m1"] = V(pumps, "DI1") });
         await AddDashboard("Produção do envase", "production", false, new() { ["c1"] = V(line, "DI1"), ["m1"] = V(line, "DI2") });
+        await history.WriteAsync([PastDay([(pumps, 1), (line, 2)])], HistoryDestination.LocalOnly, ct);
 
         Task AddRule(Device device, string channel, AlarmType type, string name, double? limit, AlarmPriority priority, bool fromLimits)
         {
@@ -85,6 +90,69 @@ public sealed class DemoSeeder(
 
         Task AddDashboard(string name, string template, bool home, Dictionary<string, Variable> slots) =>
             dashboards.SaveAsync(new Dashboard { Name = name, IsHome = home, CreatedAtUtc = Now, Widgets = DashboardTemplates.Items.First(t => t.Key == template).Build(slots) }, ct);
+    }
+
+    /// <summary>Último dia simulado, com os mesmos sinais das placas virtuais, para os gráficos não começarem vazios.</summary>
+    private HistoryBatch PastDay((Device Device, int Seed)[] boards)
+    {
+        var (from, to) = (Now.AddDays(-1), Now.AddSeconds(-5));
+        var (samples, events, periods, states) = (new List<AnalogSample>(), new List<DigitalEvent>(), new List<PeriodTotal>(), new List<VariableState>());
+        foreach (var (device, seed) in boards)
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                var variable = V(device, $"AI{i + 1}");
+                for (var at = from; at < to; at = at.AddSeconds(30))
+                {
+                    var raw = Math.Round(SimulatedBoard.AutomaticSignal(new DateTimeOffset(at).ToUnixTimeMilliseconds() / 1000.0, i, seed), 3);
+                    samples.Add(new(variable.Id, at, at, raw, variable.Analog!.Convert(raw), DataQuality.Good));
+                }
+            }
+            foreach (var variable in device.Variables.Where(v => v.Type == VariableType.Discrete))
+            {
+                events.Add(new(variable.Id, from, from, false, DataQuality.Good));
+                // Só a porta muda de estado: aberta por dez minutos a cada cinco horas.
+                if (variable.Name != "Porta do painel") continue;
+                for (var at = from.AddHours(2); at < to.AddMinutes(-10); at = at.AddHours(5))
+                {
+                    events.Add(new(variable.Id, at, at, true, DataQuality.Good));
+                    events.Add(new(variable.Id, at.AddMinutes(10), at.AddMinutes(10), false, DataQuality.Good));
+                }
+            }
+            foreach (var variable in device.Variables.Where(v => v.Type is VariableType.Counter or VariableType.HourMeter))
+            {
+                var isCounter = variable.Type == VariableType.Counter;
+                var state = new VariableState { VariableId = variable.Id, Mode = variable.Digital!.Mode };
+                if (!isCounter) events.Add(new(variable.Id, from, from, true, DataQuality.Good));
+                for (var bucket = PeriodBucket.StartOf(from); bucket < PeriodBucket.StartOf(to); bucket = bucket.AddMinutes(15))
+                {
+                    // Ritmo que varia ao longo do dia, com uma parada curta a cada quatro horas nos horímetros.
+                    var slot = (int)(bucket.Ticks / TimeSpan.FromMinutes(15).Ticks);
+                    var stopped = !isCounter && slot % 16 == 0;
+                    var total = new PeriodTotal(variable.Id, bucket)
+                    {
+                        Pulses = isCounter ? 600 + (long)(180 * Math.Sin(slot / 9.0)) : 0,
+                        RunSeconds = isCounter ? 0 : stopped ? 300 : 900,
+                        OffSeconds = stopped ? 600 : 0,
+                        Starts = stopped ? 1 : 0
+                    };
+                    periods.Add(total);
+                    if (stopped && bucket > from)
+                    {
+                        events.Add(new(variable.Id, bucket, bucket, false, DataQuality.Good));
+                        events.Add(new(variable.Id, bucket.AddMinutes(10), bucket.AddMinutes(10), true, DataQuality.Good));
+                    }
+                    state.Pulses += total.Pulses;
+                    state.Events += total.Pulses;
+                    state.RunSeconds += total.RunSeconds;
+                    state.OffSeconds += total.OffSeconds;
+                    state.Starts += total.Starts;
+                }
+                if (isCounter) (state.FirstEventUtc, state.LastEventUtc) = (from, to);
+                states.Add(state);
+            }
+        }
+        return new HistoryBatch { Analog = samples, Digital = events, Periods = periods, States = states };
     }
 
     private static Variable V(Device device, string channel) => device.Variables.Single(v => v.Channel == channel);

@@ -1,0 +1,127 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.DevicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls">
+  <Grid Margin="28,0,28,24">
+    <c:EmptyState Glyph="{StaticResource Icon.Devices}" Title="Nenhum dispositivo cadastrado" Visibility="{Binding HasDevices, Converter={c:Show Not=True}}"
+                  Message="Cadastre a placa com um nome e o local de instalação. As oito entradas são criadas automaticamente.">
+      <Button Content="Adicionar dispositivo" Style="{StaticResource Button.Primary}" c:Glyph.Data="{StaticResource Icon.Add}" Command="{Binding AddCommand}" Visibility="{Binding CanConfigure, Converter={c:Show}}" />
+    </c:EmptyState>
+
+    <Grid Visibility="{Binding HasDevices, Converter={c:Show}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="280" />
+        <ColumnDefinition Width="20" />
+        <ColumnDefinition />
+      </Grid.ColumnDefinitions>
+
+      <DockPanel>
+        <Button DockPanel.Dock="Top" Content="Adicionar dispositivo" Style="{StaticResource Button.Primary}" c:Glyph.Data="{StaticResource Icon.Add}" HorizontalContentAlignment="Center" Command="{Binding AddCommand}"
+                Visibility="{Binding CanConfigure, Converter={c:Show}}" Margin="0,0,0,10" />
+        <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" c:Input.Placeholder="Buscar por nome ou local" AutomationProperties.Name="Buscar dispositivo" Margin="0,0,0,8" />
+        <Grid>
+          <TextBlock Text="Nenhum dispositivo corresponde à busca." Style="{StaticResource Text.Wrap}" Margin="12" Visibility="{Binding Devices.Count, Converter={c:Show Not=True}}" />
+          <ListBox ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}" Style="{StaticResource List.Plain}" AutomationProperties.Name="Dispositivos">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Strong}" FontSize="13.5" />
+                  <TextBlock Text="{Binding Location}" Style="{StaticResource Text.Muted}" Margin="0,1,0,6" />
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding SeenText}" Style="{StaticResource Text.Muted}" FontSize="11.5" VerticalAlignment="Center" />
+                    <c:StatusPill Text="{Binding StatusText}" Kind="{Binding Status}" />
+                  </DockPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </DockPanel>
+
+      <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False" DataContext="{Binding Selected}" Visibility="{Binding Converter={c:Show}}">
+        <StackPanel>
+          <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Visibility="{Binding CanConfigure, Converter={c:Show}}" IsEnabled="{Binding IsIdle}">
+                  <Button Content="Associar placa" Style="{StaticResource Button.Primary}" c:Glyph.Data="{StaticResource Icon.Link}" Command="{Binding PairCommand}" Visibility="{Binding Selected.IsPaired, Converter={c:Show Not=True}}" />
+                  <Button Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.Lightbulb}" Command="{Binding IdentifyCommand}" ToolTip="Piscar o LED da placa" AutomationProperties.Name="Piscar o LED da placa" Visibility="{Binding Selected.IsPaired, Converter={c:Show}}" />
+                  <Button Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.Edit}" Command="{Binding EditCommand}" ToolTip="Editar nome e local" AutomationProperties.Name="Editar nome e local" />
+                  <Button Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.Unlink}" Command="{Binding UnpairCommand}" ToolTip="Desassociar a placa" AutomationProperties.Name="Desassociar a placa" Visibility="{Binding Selected.IsPaired, Converter={c:Show}}" />
+                  <Button Style="{StaticResource Button.GhostDanger}" c:Glyph.Data="{StaticResource Icon.Delete}" Command="{Binding DeleteCommand}" ToolTip="Excluir dispositivo" AutomationProperties.Name="Excluir dispositivo" />
+                </StackPanel>
+                <StackPanel>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Selected.Name}" Style="{StaticResource Text.Title}" FontSize="18" MaxWidth="420" />
+                    <c:StatusPill Text="{Binding Selected.StatusText}" Kind="{Binding Selected.Status}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Style="{StaticResource Text.Muted}" FontSize="13" Margin="0,3,0,0">
+                    <Run Text="{Binding Selected.Location, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Selected.HardwareText, Mode=OneWay}" />
+                  </TextBlock>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}" Padding="8,8,8,4" Margin="0,0,0,16">
+            <DataGrid ItemsSource="{Binding Channels}" IsTabStop="False" AutomationProperties.Name="Canais da placa" CanUserSortColumns="False">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Canal" Binding="{Binding Channel}" Width="62" />
+                <DataGridTemplateColumn Header="Nome" Width="2*" MinWidth="130">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="0,7">
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Strong}" ToolTip="{Binding Name}" />
+                        <TextBlock Text="{Binding Quantity}" Style="{StaticResource Text.Muted}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Valor atual" Width="1.6*" MinWidth="130">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <StackPanel>
+                        <TextBlock FontSize="14" FontWeight="SemiBold"><Run Text="{Binding ValueText, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding UnitText, Mode=OneWay}" FontWeight="Normal" /></TextBlock>
+                        <TextBlock Text="{Binding LastKnownText}" Style="{StaticResource Text.Muted}" Visibility="{Binding LastKnownText, Converter={c:Show}}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Sinal da placa" Binding="{Binding RawText}" Width="1.4*" />
+                <DataGridTemplateColumn Header="Situação" Width="1.5*" MinWidth="120">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <c:StatusPill Text="{Binding StatusText}" Kind="{Binding Status}" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="138">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <Button Content="Configurar" Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.Wrench}" Command="{Binding DataContext.ConfigureChannelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+          </Border>
+
+          <Border Style="{StaticResource Card}" Padding="18,8" Visibility="{Binding IsPaired, Converter={c:Show}}">
+            <Expander Header="Diagnóstico da placa">
+              <UniformGrid Columns="4" Margin="0,0,0,8">
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Última comunicação" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding SeenText}" /></StackPanel>
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Sinal Wi-Fi" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding RssiText}" /></StackPanel>
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Ligada há" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding UptimeText}" /></StackPanel>
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Firmware" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding FirmwareText}" /></StackPanel>
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Reinícios percebidos" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding Snapshot.Restarts}" /></StackPanel>
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Mensagens perdidas" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding Snapshot.MissedMessages}" /></StackPanel>
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Repetidas descartadas" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding Snapshot.DuplicateMessages}" /></StackPanel>
+                <StackPanel Margin="0,0,12,14"><TextBlock Text="Associada em" Style="{StaticResource Text.Muted}" /><TextBlock Text="{Binding PairedText}" /></StackPanel>
+              </UniformGrid>
+            </Expander>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

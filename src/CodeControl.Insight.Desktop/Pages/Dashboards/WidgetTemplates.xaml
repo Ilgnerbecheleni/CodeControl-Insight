@@ -1,0 +1,246 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls">
+
+  <Style x:Key="WidgetTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.Strong}">
+    <Setter Property="Text" Value="{Binding Title}" />
+    <Setter Property="ToolTip" Value="{Binding Title}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style x:Key="WidgetFrame" TargetType="ContentControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContentControl">
+          <Border Style="{StaticResource Card}" Padding="14,10">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" Height="22">
+                <c:StatusPill DockPanel.Dock="Right" Text="{Binding StatusText}" Kind="{Binding Status}" Visibility="{Binding ShowStatus, Converter={c:Show}}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                <TextBlock Style="{StaticResource WidgetTitle}" />
+              </DockPanel>
+              <Grid>
+                <ContentPresenter Visibility="{Binding Message, Converter={c:Show Not=True}}" />
+                <TextBlock Text="{Binding Message}" Style="{StaticResource Text.Wrap}" TextAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Message, Converter={c:Show}}" />
+              </Grid>
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Valor em destaque que acompanha o tamanho do componente -->
+  <ControlTemplate x:Key="BigValue" TargetType="ContentControl">
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" Style="{StaticResource Text.Muted}" HorizontalAlignment="Center" Visibility="{Binding Note, Converter={c:Show}}" ToolTip="{Binding Note}" />
+      <Viewbox MaxHeight="76" StretchDirection="Both" Margin="4,0">
+        <TextBlock><Run Text="{Binding ValueText, Mode=OneWay}" FontSize="34" FontWeight="SemiBold" Foreground="{Binding ValueColor, Mode=OneWay, Converter={c:HexBrush}}" /><Run Text=" " /><Run Text="{Binding UnitText, Mode=OneWay}" FontSize="16" Foreground="{DynamicResource TextMuted}" /></TextBlock>
+      </Viewbox>
+    </DockPanel>
+  </ControlTemplate>
+
+  <DataTemplate x:Key="Widget.NumericValue">
+    <ContentControl Style="{StaticResource WidgetFrame}"><ContentControl Template="{StaticResource BigValue}" Focusable="False" /></ContentControl>
+  </DataTemplate>
+
+  <DataTemplate x:Key="Widget.DigitalState">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" Style="{StaticResource Text.Muted}" HorizontalAlignment="Center" Visibility="{Binding Note, Converter={c:Show}}" />
+        <Viewbox MaxHeight="46" Margin="4,0">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="18" Height="18" Fill="{Binding ValueColor, Converter={c:HexBrush}}" Margin="0,2,10,0" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ValueText}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Text}" />
+          </StackPanel>
+        </Viewbox>
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <Style x:Key="WidgetVisual" TargetType="{x:Type c:AnalogVisual}">
+    <Setter Property="Value" Value="{Binding Value}" />
+    <Setter Property="Minimum" Value="{Binding Minimum}" />
+    <Setter Property="Maximum" Value="{Binding Maximum}" />
+    <Setter Property="Low" Value="{Binding Options.WarningLow}" />
+    <Setter Property="High" Value="{Binding Options.WarningHigh}" />
+    <Setter Property="Fill" Value="{Binding ValueColor, Converter={c:HexBrush}}" />
+    <Setter Property="Track" Value="{DynamicResource Track}" />
+    <Setter Property="Warning" Value="{DynamicResource Warning}" />
+    <Setter Property="TextBrush" Value="{DynamicResource TextMuted}" />
+  </Style>
+  <DataTemplate x:Key="WidgetReading">
+    <TextBlock HorizontalAlignment="Center" ToolTip="{Binding Note}"><Run Text="{Binding ValueText, Mode=OneWay}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Text}" /><Run Text=" " /><Run Text="{Binding UnitText, Mode=OneWay}" Foreground="{DynamicResource TextMuted}" /></TextBlock>
+  </DataTemplate>
+
+  <DataTemplate x:Key="Widget.Gauge">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <Grid>
+        <c:AnalogVisual Shape="Gauge" Style="{StaticResource WidgetVisual}" />
+        <!-- O texto ocupa só a metade central, para caber dentro do arco em qualquer largura. -->
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition />
+            <ColumnDefinition Width="2*" />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <Viewbox Grid.Column="1" MaxHeight="46" MaxWidth="130" VerticalAlignment="Center" Margin="0,12,0,0"><ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource WidgetReading}" /></Viewbox>
+        </Grid>
+      </Grid>
+    </ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.LevelBar">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <ContentPresenter DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource WidgetReading}" HorizontalAlignment="Left" Margin="0,0,0,6" />
+        <c:AnalogVisual Shape="Level" Style="{StaticResource WidgetVisual}" />
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.Tank">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <ContentPresenter DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource WidgetReading}" Margin="0,6,0,0" />
+        <c:AnalogVisual Shape="Tank" Style="{StaticResource WidgetVisual}" />
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.Thermometer">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <ContentPresenter DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource WidgetReading}" Margin="0,6,0,0" />
+        <c:AnalogVisual Shape="Thermometer" Style="{StaticResource WidgetVisual}" />
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <!-- Valor e resumo em colunas -->
+  <DataTemplate x:Key="FactLine">
+    <StackPanel Margin="0,0,8,2">
+      <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Muted}" FontSize="11.5" />
+      <TextBlock Text="{Binding Value}" Style="{StaticResource Text.Strong}" ToolTip="{Binding Value}" />
+    </StackPanel>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.Counter">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactLine}" Focusable="False">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <Viewbox MaxHeight="52" HorizontalAlignment="Left" Margin="0,0,0,4">
+          <TextBlock><Run Text="{Binding ValueText, Mode=OneWay}" FontSize="28" FontWeight="SemiBold" Foreground="{Binding ValueColor, Mode=OneWay, Converter={c:HexBrush}}" /><Run Text=" " /><Run Text="{Binding UnitText, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource TextMuted}" /></TextBlock>
+        </Viewbox>
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.HourMeter">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactLine}" Focusable="False">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <Viewbox MaxHeight="52" HorizontalAlignment="Left" Margin="0,0,0,4">
+          <TextBlock><Run Text="{Binding ValueText, Mode=OneWay}" FontSize="28" FontWeight="SemiBold" Foreground="{Binding ValueColor, Mode=OneWay, Converter={c:HexBrush}}" /><Run Text=" " /><Run Text="{Binding UnitText, Mode=OneWay}" FontSize="14" Foreground="{DynamicResource TextMuted}" /></TextBlock>
+        </Viewbox>
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.GoalProgress">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" Style="{StaticResource Text.Muted}" Margin="0,8,0,0" />
+        <ProgressBar DockPanel.Dock="Bottom" Height="12" Value="{Binding Progress, Mode=OneWay}" Foreground="{Binding Color, Converter={c:HexBrush}}" />
+        <Viewbox MaxHeight="60" HorizontalAlignment="Left" Margin="0,0,0,6"><TextBlock Text="{Binding ValueText}" FontSize="30" FontWeight="SemiBold" /></Viewbox>
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.Availability">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <DockPanel>
+        <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactLine}" Focusable="False" Margin="0,10,0,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <ProgressBar Height="16" VerticalAlignment="Center" Value="{Binding Progress, Mode=OneWay}" Foreground="{Binding Color, Converter={c:HexBrush}}" />
+      </DockPanel>
+    </ContentControl>
+  </DataTemplate>
+
+  <DataTemplate x:Key="Widget.LineChart">
+    <ContentControl Style="{StaticResource WidgetFrame}"><c:HistoryChart Model="{Binding Chart}" /></ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.ProductionChart">
+    <ContentControl Style="{StaticResource WidgetFrame}"><c:HistoryChart Model="{Binding Chart}" /></ContentControl>
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.BarChart">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl ItemsSource="{Binding Bars}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Margin="0,0,0,10">
+                <DockPanel Margin="0,0,0,4">
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource Text.Strong}" />
+                  <TextBlock Text="{Binding Name}" />
+                </DockPanel>
+                <ProgressBar Height="12" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" Foreground="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={c:HexBrush}}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </ContentControl>
+  </DataTemplate>
+
+  <DataTemplate x:Key="Widget.VariableTable">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,6">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*" /><ColumnDefinition /><ColumnDefinition Width="Auto" MinWidth="86" /></Grid.ColumnDefinitions>
+                  <StackPanel><TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" /><TextBlock Text="{Binding DeviceName}" Style="{StaticResource Text.Muted}" FontSize="11.5" /></StackPanel>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0" ToolTip="{Binding LastKnownText}"><Run Text="{Binding ValueText, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding UnitText, Mode=OneWay}" /></TextBlock>
+                  <c:StatusPill Grid.Column="2" Text="{Binding StatusText}" Kind="{Binding Status}" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </ContentControl>
+  </DataTemplate>
+
+  <DataTemplate x:Key="Widget.AlarmList">
+    <ContentControl Style="{StaticResource WidgetFrame}">
+      <Grid>
+        <TextBlock Text="Nenhum alarme pendente" Style="{StaticResource Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Alarms.Count, Converter={c:Show Not=True}}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ItemsControl ItemsSource="{Binding Alarms}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,6">
+                  <DockPanel>
+                    <c:StatusPill DockPanel.Dock="Right" Text="{Binding State}" Kind="{Binding Kind}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" />
+                      <TextBlock Style="{StaticResource Text.Muted}" FontSize="11.5"><Run Text="{Binding Time, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Source, Mode=OneWay}" /></TextBlock>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </ContentControl>
+  </DataTemplate>
+
+  <DataTemplate x:Key="Widget.Text">
+    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="18" FontWeight="SemiBold" Foreground="{Binding Color, Converter={c:HexBrush}}" VerticalAlignment="Center" Margin="6,0" />
+  </DataTemplate>
+  <DataTemplate x:Key="Widget.Separator">
+    <Border Height="1" Background="{DynamicResource BorderStrong}" VerticalAlignment="Center" />
+  </DataTemplate>
+</ResourceDictionary>

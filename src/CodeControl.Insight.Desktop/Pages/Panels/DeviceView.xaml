@@ -1,0 +1,32 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.Panels.DeviceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource PanelFooter}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Cancelar" Command="{Binding DataContext.ClosePanelCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="0,0,10,0" />
+        <Button Content="Salvar" Style="{StaticResource Button.Primary}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsIdle}" IsDefault="True" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="24,18">
+        <c:FormField Label="Nome do dispositivo" IsRequired="True" Error="{Binding Errors[Name]}">
+          <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+        <c:FormField Label="Local de instalação" IsRequired="True" Error="{Binding Errors[Location]}">
+          <TextBox Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+        <Expander Header="Opções avançadas" Visibility="{Binding IsPaired, Converter={c:Show}}">
+          <c:FormField Label="Intervalo de envio da placa, em segundos" Error="{Binding Errors[PublishInterval]}"
+                       Help="De quanto em quanto tempo a placa publica as leituras. Não muda o intervalo de gravação do histórico.">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Enviar à placa" Command="{Binding SendIntervalCommand}" IsEnabled="{Binding IsIdle}" Margin="8,0,0,0" />
+              <TextBox Text="{Binding PublishInterval, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+          </c:FormField>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

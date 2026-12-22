@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>CodeControlInsight</AssemblyName>
+    <RootNamespace>CodeControl.Insight.Desktop</RootNamespace>
+    <ApplicationIcon>Assets\insight.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- LiveCharts2 depende de dois pacotes publicados só para .NET Framework, que funcionam no .NET atual. -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CodeControl.Insight.Infrastructure\CodeControl.Insight.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\insight.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- "Application" também é o nome de um namespace da solução; o alias evita a ambiguidade. -->
+    <Using Include="System.Windows.Application" Alias="WpfApplication" />
+  </ItemGroup>
+</Project>

@@ -65,3 +65,60 @@ jobs:
           global-json-file: global.json
       - run: dotnet build CodeControl.Insight.sln -c Release
       - run: dotnet test tests/CodeControl.Insight.Tests -c Release --no-build
+      # Abre o aplicativo de verdade, percorre as telas e falha se houver erro de vinculação ou exceção.
+      - name: Percorrer as telas (primeiro acesso)
+        run: |
+          $p = Start-Process -FilePath tests/CodeControl.Insight.UiTour/bin/Release/net10.0-windows/CodeControl.Insight.UiTour.exe -ArgumentList 'first-run','artifacts/telas/primeiro-acesso' -PassThru -Wait
+          Get-Content artifacts/telas/primeiro-acesso/log.txt
+          exit $p.ExitCode
+        timeout-minutes: 6
+      - name: Percorrer as telas (demonstração)
+        run: |
+          $p = Start-Process -FilePath tests/CodeControl.Insight.UiTour/bin/Release/net10.0-windows/CodeControl.Insight.UiTour.exe -ArgumentList 'demo','artifacts/telas/demonstracao' -PassThru -Wait
+          Get-Content artifacts/telas/demonstracao/log.txt
+          exit $p.ExitCode
+        timeout-minutes: 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: telas
+          path: artifacts/telas
+
+  installer:
+    name: Instalador
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet publish src/CodeControl.Insight.Desktop -c Release -r win-x64 --self-contained -o artifacts/app
+      - name: Gerar o instalador
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc installer/insight.iss
+      - name: Instalar, abrir, fechar e desinstalar
+        run: |
+          function Run($file, $arguments) {
+            $p = Start-Process $file -ArgumentList $arguments -PassThru -Wait
+            if ($p.ExitCode -ne 0) { throw "$file terminou com o código $($p.ExitCode)" }
+          }
+          $folder = "$env:ProgramFiles\CodeControl\Insight"
+          Run (Get-Item artifacts/*Instalador.exe).FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+          netsh advfirewall firewall show rule name="CodeControl Insight"
+          if ($LASTEXITCODE -ne 0) { throw 'A regra de firewall não foi criada' }
+          $app = Start-Process "$folder\CodeControlInsight.exe" -PassThru
+          Start-Sleep 20
+          $app.Refresh()
+          if ($app.HasExited) { throw 'O aplicativo fechou sozinho' }
+          Test-NetConnection 127.0.0.1 -Port 1883 -InformationLevel Quiet | ForEach-Object { if (-not $_) { throw 'O broker interno não respondeu' } }
+          if (-not $app.CloseMainWindow()) { throw 'A janela principal não foi encontrada' }
+          if (-not $app.WaitForExit(30000)) { throw 'O aplicativo não encerrou' }
+          Get-Content "$env:LOCALAPPDATA\CodeControl\Insight\Logs\*.log"
+          Run "$folder\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+          if (-not (Test-Path "$env:LOCALAPPDATA\CodeControl\Insight\insight.db")) { throw 'A desinstalação apagou os dados' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: artifacts/*Instalador.exe

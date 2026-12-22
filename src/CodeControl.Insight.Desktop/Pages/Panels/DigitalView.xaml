@@ -1,0 +1,102 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.Panels.DigitalView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls"
+             xmlns:m="clr-namespace:CodeControl.Insight.Desktop.Mvvm">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource PanelFooter}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Cancelar" Command="{Binding DataContext.ClosePanelCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="0,0,10,0" />
+        <Button Content="Salvar" Style="{StaticResource Button.Primary}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsIdle}" IsDefault="True" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="24,18">
+        <c:FormField Label="Nome" IsRequired="True" Error="{Binding Errors[Name]}">
+          <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+        <CheckBox Content="Variável ativa" Style="{StaticResource Switch}" IsChecked="{Binding IsEnabled}" Margin="0,0,0,14" ToolTip="Desativada, ela deixa de ser lida, gravada e avaliada em alarmes." />
+
+        <c:FormField Label="Modo">
+          <UniformGrid Columns="3">
+            <RadioButton Style="{StaticResource Segment}" GroupName="Mode" Content="Discreta" IsChecked="{Binding Mode, Converter={c:Is}, ConverterParameter=Discrete}" ToolTip="Mostra um estado: ligado, aberto, falha…" />
+            <RadioButton Style="{StaticResource Segment}" GroupName="Mode" Content="Contador" IsChecked="{Binding Mode, Converter={c:Is}, ConverterParameter=Counter}" Margin="6,0" ToolTip="Soma pulsos: peças, voltas, litros…" />
+            <RadioButton Style="{StaticResource Segment}" GroupName="Mode" Content="Horímetro" IsChecked="{Binding Mode, Converter={c:Is}, ConverterParameter=HourMeter}" ToolTip="Mede o tempo ligado e desligado" />
+          </UniformGrid>
+        </c:FormField>
+
+        <!-- Discreta e horímetro -->
+        <StackPanel Visibility="{Binding Mode, Converter={c:Show}, ConverterParameter=Discrete|HourMeter}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <c:FormField Label="Texto quando ativa" IsRequired="True" Error="{Binding Errors[ActiveText]}">
+                <TextBox Text="{Binding ActiveText, UpdateSourceTrigger=PropertyChanged}" />
+              </c:FormField>
+              <c:FormField Label="Cor quando ativa" Error="{Binding Errors[ActiveColor]}">
+                <ListBox Style="{StaticResource Swatches}" ItemsSource="{x:Static m:Options.Colors}" SelectedItem="{Binding ActiveColor}" />
+              </c:FormField>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <c:FormField Label="Texto quando inativa" IsRequired="True" Error="{Binding Errors[InactiveText]}">
+                <TextBox Text="{Binding InactiveText, UpdateSourceTrigger=PropertyChanged}" />
+              </c:FormField>
+              <c:FormField Label="Cor quando inativa" Error="{Binding Errors[InactiveColor]}">
+                <ListBox Style="{StaticResource Swatches}" ItemsSource="{x:Static m:Options.Colors}" SelectedItem="{Binding InactiveColor}" />
+              </c:FormField>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+
+        <!-- Contador -->
+        <StackPanel Visibility="{Binding Mode, Converter={c:Show}, ConverterParameter=Counter}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <c:FormField Label="Quantidade por pulso" IsRequired="True" Error="{Binding Errors[Factor]}" Help="Cada pulso soma esta quantidade. Exemplo: 0,5 para meio litro por pulso.">
+              <TextBox Text="{Binding Factor, UpdateSourceTrigger=PropertyChanged}" />
+            </c:FormField>
+            <c:FormField Grid.Column="2" Label="Unidade" Error="{Binding Errors[Unit]}">
+              <TextBox Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged}" c:Input.Placeholder="peças" />
+            </c:FormField>
+          </Grid>
+          <c:FormField Label="Meta por dia" Error="{Binding Errors[DailyGoal]}" Help="Opcional. Usada no progresso da meta e no alarme de meta atingida.">
+            <TextBox Text="{Binding DailyGoal, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+        </StackPanel>
+
+        <!-- Horímetro -->
+        <c:FormField Label="Manutenção a cada, em horas" Error="{Binding Errors[MaintenanceHours]}" Help="Opcional. Mostra quantas horas faltam e pode gerar alarme."
+                     Visibility="{Binding Mode, Converter={c:Show}, ConverterParameter=HourMeter}">
+          <TextBox Text="{Binding MaintenanceHours, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+
+        <CheckBox Content="Gravar histórico desta variável" Style="{StaticResource Switch}" IsChecked="{Binding HistoryEnabled}" Margin="0,0,0,10" />
+
+        <Expander Header="Opções avançadas">
+          <StackPanel>
+            <CheckBox Content="Inverter a entrada" Style="{StaticResource Switch}" IsChecked="{Binding Invert}" Margin="0,0,0,10" Visibility="{Binding Mode, Converter={c:Show}, ConverterParameter=Discrete|HourMeter}"
+                      ToolTip="Use quando o contato é normalmente fechado: a entrada desacionada passa a valer como ativa." />
+            <StackPanel Visibility="{Binding Mode, Converter={c:Show}, ConverterParameter=Counter}">
+              <c:FormField Label="Quando contar" Help="A contagem é feita pela placa, que recebe este ajuste ao salvar.">
+                <ComboBox ItemsSource="{x:Static m:Options.Edges}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Edge}" />
+              </c:FormField>
+              <c:FormField Label="Valor inicial" Error="{Binding Errors[InitialValue]}" Help="Somado ao total, para continuar a contagem de um contador antigo.">
+                <TextBox Text="{Binding InitialValue, UpdateSourceTrigger=PropertyChanged}" />
+              </c:FormField>
+            </StackPanel>
+            <Button Content="Zerar contador" HorizontalAlignment="Left" Command="{Binding ResetCommand}" Visibility="{Binding CanReset, Converter={c:Show}}" />
+            <Button Content="Registrar manutenção feita" HorizontalAlignment="Left" Command="{Binding RegisterMaintenanceCommand}" Visibility="{Binding CanRegisterMaintenance, Converter={c:Show}}" />
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

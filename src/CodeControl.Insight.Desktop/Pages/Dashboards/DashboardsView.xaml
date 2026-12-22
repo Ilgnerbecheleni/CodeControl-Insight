@@ -1,0 +1,194 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.DashboardsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls"
+             xmlns:m="clr-namespace:CodeControl.Insight.Desktop.Mvvm"
+             xmlns:pages="clr-namespace:CodeControl.Insight.Desktop.Pages"
+             PreviewKeyDown="OnKey">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/CodeControlInsight;component/Pages/Dashboards/WidgetTemplates.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <c:WidgetTemplateSelector x:Key="Selector" />
+      <ControlTemplate x:Key="InvisibleThumb" TargetType="Thumb"><Border Background="Transparent" /></ControlTemplate>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Grid Margin="22,0,22,18">
+    <c:EmptyState Glyph="{StaticResource Icon.Board}" Title="Nenhum dashboard ainda" Message="Use um modelo pronto ou monte o seu, combinando variáveis de várias placas na mesma tela.">
+      <c:EmptyState.Visibility>
+        <MultiBinding Converter="{c:AllShow}"><Binding Path="IsLoaded" /><Binding Path="HasDashboards" Converter="{c:Not}" /></MultiBinding>
+      </c:EmptyState.Visibility>
+      <StackPanel Orientation="Horizontal" Visibility="{Binding CanConfigure, Converter={c:Show}}">
+        <Button Content="Criar dashboard" Style="{StaticResource Button.Primary}" c:Glyph.Data="{StaticResource Icon.Add}" Command="{Binding CreateCommand}" />
+        <Button Content="Importar" c:Glyph.Data="{StaticResource Icon.Import}" Command="{Binding ImportCommand}" Margin="10,0,0,0" />
+      </StackPanel>
+    </c:EmptyState>
+
+    <DockPanel Visibility="{Binding HasDashboards, Converter={c:Show}}">
+      <!-- Barra de ferramentas -->
+      <DockPanel DockPanel.Dock="Top" Margin="6,0,6,10">
+        <DockPanel.Style>
+          <Style TargetType="DockPanel">
+            <Style.Triggers><DataTrigger Binding="{Binding Window.IsFullScreen}" Value="True"><Setter Property="Margin" Value="6,14,6,10" /></DataTrigger></Style.Triggers>
+          </Style>
+        </DockPanel.Style>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsEditing, Converter={c:Show Not=True}}">
+          <Button Content="Editar" c:Glyph.Data="{StaticResource Icon.Edit}" Command="{Binding EditCommand}">
+            <Button.Visibility>
+              <MultiBinding Converter="{c:AllShow}"><Binding Path="CanConfigure" /><Binding Path="Window.IsFullScreen" Converter="{c:Not}" /></MultiBinding>
+            </Button.Visibility>
+          </Button>
+          <Button Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.FullScreen}" ToolTip="Tela cheia (Esc para sair)" AutomationProperties.Name="Tela cheia" Command="{Binding FullScreenCommand}" Margin="6,0,0,0" />
+          <Button x:Name="MoreButton" Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.More}" ToolTip="Mais opções" AutomationProperties.Name="Mais opções" Click="OnMore" Visibility="{Binding CanConfigure, Converter={c:Show}}">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Novo dashboard" c:Glyph.Data="{StaticResource Icon.Add}" Command="{Binding CreateCommand}" />
+                <MenuItem Header="Renomear" c:Glyph.Data="{StaticResource Icon.Rename}" Command="{Binding RenameCommand}" />
+                <MenuItem Header="Duplicar" c:Glyph.Data="{StaticResource Icon.Duplicate}" Command="{Binding DuplicateCommand}" />
+                <MenuItem Header="Definir como inicial" c:Glyph.Data="{StaticResource Icon.Home}" Command="{Binding SetHomeCommand}" />
+                <MenuItem Header="Exportar" c:Glyph.Data="{StaticResource Icon.Export}" Command="{Binding ExportCommand}" />
+                <MenuItem Header="Importar" c:Glyph.Data="{StaticResource Icon.Import}" Command="{Binding ImportCommand}" />
+                <MenuItem Header="Excluir" c:Glyph.Data="{StaticResource Icon.Delete}" Command="{Binding DeleteCommand}" Foreground="{DynamicResource DangerText}" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsEditing, Converter={c:Show}}">
+          <TextBlock Text="{Binding SaveText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <Button Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.Undo}" ToolTip="Desfazer (Ctrl+Z)" AutomationProperties.Name="Desfazer" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
+          <Button Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.Redo}" ToolTip="Refazer (Ctrl+Y)" AutomationProperties.Name="Refazer" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
+          <Button Content="Concluir" Style="{StaticResource Button.Primary}" c:Glyph.Data="{StaticResource Icon.Checkmark}" Command="{Binding FinishEditingCommand}" Margin="10,0,0,0" />
+        </StackPanel>
+        <Grid HorizontalAlignment="Left">
+          <ComboBox ItemsSource="{Binding Dashboards}" SelectedItem="{Binding Current}" MinWidth="280" Visibility="{Binding IsEditing, Converter={c:Show Not=True}}" AutomationProperties.Name="Dashboard">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{Binding Name}" />
+                  <c:Icon Data="{StaticResource Icon.Home}" Width="13" Height="13" Margin="8,0,0,0" Foreground="{DynamicResource TextMuted}" Visibility="{Binding IsHome, Converter={c:Show}}" ToolTip="Dashboard inicial" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="{Binding Current.Name}" Style="{StaticResource Text.Section}" VerticalAlignment="Center" Visibility="{Binding IsEditing, Converter={c:Show}}" />
+        </Grid>
+      </DockPanel>
+
+      <!-- Componentes disponíveis -->
+      <Border DockPanel.Dock="Left" Width="212" Style="{StaticResource Card}" Padding="8" Margin="6,0,12,0" Visibility="{Binding IsEditing, Converter={c:Show}}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Componentes" Style="{StaticResource Text.Strong}" Margin="8,4,0,2" />
+          <TextBlock DockPanel.Dock="Top" Text="Clique ou arraste para a tela" Style="{StaticResource Text.Muted}" Margin="8,0,0,8" />
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ItemsControl ItemsSource="{Binding Palette}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource RowButton}" ToolTip="{Binding Description}" Command="{Binding DataContext.AddWidgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Type}"
+                          PreviewMouseLeftButtonDown="OnPaletteDown" PreviewMouseMove="OnPaletteMove">
+                    <StackPanel Orientation="Horizontal">
+                      <c:Icon Data="{Binding Type, Converter={pages:WidgetIcon}}" Width="17" Height="17" Foreground="{DynamicResource AccentText}" />
+                      <TextBlock Text="{Binding Name}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <!-- Propriedades -->
+      <Border DockPanel.Dock="Right" Width="272" Style="{StaticResource Card}" Padding="0" Margin="12,0,6,0" Visibility="{Binding IsEditing, Converter={c:Show}}">
+        <Grid>
+          <TextBlock Text="Selecione um componente para escolher a variável e a aparência. Arraste pelo centro para mover e pelo canto para redimensionar." Style="{StaticResource Text.Wrap}" TextAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="{Binding Editor, Converter={c:Show Not=True}}" />
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding Editor, Converter={c:Show}}">
+            <StackPanel Margin="16,14">
+              <DockPanel Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Button.GhostDanger}" c:Glyph.Data="{StaticResource Icon.Delete}" ToolTip="Remover (Delete)" AutomationProperties.Name="Remover componente" Command="{Binding DeleteWidgetCommand}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Button.Ghost}" c:Glyph.Data="{StaticResource Icon.Duplicate}" ToolTip="Duplicar (Ctrl+D)" AutomationProperties.Name="Duplicar componente" Command="{Binding DuplicateWidgetCommand}" />
+                <TextBlock Text="{Binding Editor.Definition.Name}" Style="{StaticResource Text.Section}" VerticalAlignment="Center" />
+              </DockPanel>
+              <StackPanel DataContext="{Binding Editor}">
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerText}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10" Visibility="{Binding Error, Converter={c:Show}}" />
+                <TextBlock Text="Nenhuma variável cadastrada combina com este componente." Style="{StaticResource Text.Wrap}" Margin="0,0,0,12" Visibility="{Binding HasNoChoices, Converter={c:Show}}" />
+                <c:FormField Label="Variável" Visibility="{Binding UsesSingle, Converter={c:Show}}">
+                  <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Single}" DisplayMemberPath="Label" />
+                </c:FormField>
+                <c:FormField Label="{Binding MultipleLabel}" Visibility="{Binding UsesMultiple, Converter={c:Show}}">
+                  <Border BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6" Padding="9,4">
+                    <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto" Focusable="False">
+                      <ItemsControl ItemsSource="{Binding Choices}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate><CheckBox IsChecked="{Binding IsChecked}"><TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" /></CheckBox></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Border>
+                </c:FormField>
+                <c:FormField Label="Título" Visibility="{Binding UsesTitle, Converter={c:Show}}"><TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged, Delay=450}" c:Input.Placeholder="Nome da variável" /></c:FormField>
+                <c:FormField Label="Texto" Visibility="{Binding Definition.UsesText, Converter={c:Show}}"><TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged, Delay=450}" /></c:FormField>
+                <c:FormField Label="Período" Visibility="{Binding Definition.UsesHistory, Converter={c:Show}}">
+                  <ComboBox ItemsSource="{Binding HistoryOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding HistoryHours}" />
+                </c:FormField>
+                <c:FormField Label="Cor" Visibility="{Binding Definition.UsesColor, Converter={c:Show}}">
+                  <ListBox Style="{StaticResource Swatches}" ItemsSource="{x:Static m:Options.Colors}" SelectedItem="{Binding Color}" />
+                </c:FormField>
+                <UniformGrid Columns="2" Visibility="{Binding Definition.UsesNumber, Converter={c:Show}}">
+                  <c:FormField Label="Unidade" Margin="0,0,8,14"><TextBox Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged, Delay=450}" c:Input.Placeholder="Da variável" /></c:FormField>
+                  <c:FormField Label="Decimais"><ComboBox ItemsSource="{Binding DecimalOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Decimals}" /></c:FormField>
+                </UniformGrid>
+                <UniformGrid Columns="2" Visibility="{Binding Definition.UsesScale, Converter={c:Show}}">
+                  <c:FormField Label="Escala, início" Margin="0,0,8,14"><TextBox Text="{Binding ScaleMin, UpdateSourceTrigger=PropertyChanged, Delay=450}" c:Input.Placeholder="Automático" /></c:FormField>
+                  <c:FormField Label="Escala, fim"><TextBox Text="{Binding ScaleMax, UpdateSourceTrigger=PropertyChanged, Delay=450}" c:Input.Placeholder="Automático" /></c:FormField>
+                </UniformGrid>
+                <UniformGrid Columns="2" Visibility="{Binding Definition.UsesLimits, Converter={c:Show}}">
+                  <c:FormField Label="Atenção abaixo" Help="Muda a cor do componente. Não gera alarme." Margin="0,0,8,14"><TextBox Text="{Binding WarningLow, UpdateSourceTrigger=PropertyChanged, Delay=450}" /></c:FormField>
+                  <c:FormField Label="Atenção acima" Help="Muda a cor do componente. Não gera alarme."><TextBox Text="{Binding WarningHigh, UpdateSourceTrigger=PropertyChanged, Delay=450}" /></c:FormField>
+                </UniformGrid>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <!-- Tela -->
+      <Grid>
+        <c:EmptyState Glyph="{StaticResource Icon.Grid}" Title="Dashboard vazio" Message="Clique em Editar para adicionar componentes." Visibility="{Binding IsEmpty, Converter={c:Show}}" IsHitTestVisible="False" />
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ItemsControl x:Name="Canvas" ItemsSource="{Binding Widgets}" Focusable="False" Background="Transparent" AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" MouseLeftButtonDown="OnCanvasClick">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <c:DashboardGrid IsEditing="{Binding IsEditing}" LineBrush="{DynamicResource Border}" Loaded="OnGridLoaded" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerStyle>
+              <Style TargetType="ContentPresenter">
+                <Setter Property="c:DashboardGrid.X" Value="{Binding X}" />
+                <Setter Property="c:DashboardGrid.Y" Value="{Binding Y}" />
+                <Setter Property="c:DashboardGrid.Columns" Value="{Binding Width}" />
+                <Setter Property="c:DashboardGrid.Rows" Value="{Binding Height}" />
+              </Style>
+            </ItemsControl.ItemContainerStyle>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="6" ToolTip="{x:Null}">
+                  <ContentPresenter Content="{Binding}" ContentTemplateSelector="{StaticResource Selector}" />
+                  <Grid Visibility="{Binding DataContext.IsEditing, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={c:Show}}">
+                    <Border BorderBrush="{DynamicResource Accent}" BorderThickness="2" CornerRadius="8" IsHitTestVisible="False" Visibility="{Binding IsSelected, Converter={c:Show}}" />
+                    <Thumb Cursor="SizeAll" Template="{StaticResource InvisibleThumb}" Focusable="True" AutomationProperties.Name="{Binding Title}" GotKeyboardFocus="OnWidgetFocus" DragStarted="OnDragStarted" DragDelta="OnMoveDelta" DragCompleted="OnDragCompleted" />
+                    <Thumb Cursor="SizeNWSE" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Focusable="False" AutomationProperties.Name="Redimensionar" DragStarted="OnDragStarted" DragDelta="OnResizeDelta" DragCompleted="OnDragCompleted">
+                      <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb"><Border Background="Transparent"><Path Data="M 14 4 L 4 14 M 14 9 L 9 14" Stroke="{DynamicResource TextMuted}" StrokeThickness="1.5" /></Border></ControlTemplate>
+                      </Thumb.Template>
+                    </Thumb>
+                  </Grid>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </DockPanel>
+  </Grid>
+</UserControl>

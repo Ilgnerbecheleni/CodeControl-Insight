@@ -1,0 +1,45 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Shell.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls"
+             Background="{DynamicResource Page}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Border Style="{StaticResource Card}" Width="400" Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
+          <Image Source="/CodeControlInsight;component/Assets/insight.ico" Width="38" Height="38" />
+          <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="CodeControl Insight" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock Text="Aquisição e monitoramento de dados" Style="{StaticResource Text.Muted}" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding IsFirstRun, Converter={c:Show}}">
+          <TextBlock Text="Crie o administrador" Style="{StaticResource Text.Title}" />
+          <TextBlock Text="Este é o primeiro acesso. O administrador cadastra placas, usuários e configurações." Style="{StaticResource Text.Wrap}" Margin="0,4,0,18" />
+          <c:FormField Label="Seu nome" IsRequired="True" Error="{Binding Errors[DisplayName]}">
+            <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+        </StackPanel>
+        <TextBlock Text="Entrar" Style="{StaticResource Text.Title}" Margin="0,0,0,18" Visibility="{Binding IsFirstRun, Converter={c:Show Not=True}}" />
+
+        <c:FormField Label="Usuário" IsRequired="True" Error="{Binding Errors[UserName]}">
+          <TextBox x:Name="UserBox" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+        <c:FormField Label="Senha" IsRequired="True" Error="{Binding Errors[Password]}">
+          <PasswordBox c:Input.Password="{Binding Password}" />
+        </c:FormField>
+        <c:FormField Label="Repita a senha" IsRequired="True" Error="{Binding Errors[PasswordAgain]}" Visibility="{Binding IsFirstRun, Converter={c:Show}}">
+          <PasswordBox c:Input.Password="{Binding PasswordAgain}" />
+        </c:FormField>
+
+        <TextBlock Text="{Binding Message}" Visibility="{Binding Message, Converter={c:Show}}" Foreground="{DynamicResource DangerText}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,12" />
+        <Button Content="Criar administrador e entrar" Style="{StaticResource Button.Primary}" IsDefault="True" HorizontalContentAlignment="Center" MinHeight="38"
+                Command="{Binding EnterCommand}" Visibility="{Binding IsFirstRun, Converter={c:Show}}" />
+        <Button Content="Entrar" Style="{StaticResource Button.Primary}" IsDefault="True" HorizontalContentAlignment="Center" MinHeight="38"
+                Command="{Binding EnterCommand}" Visibility="{Binding IsFirstRun, Converter={c:Show Not=True}}" />
+        <Button Content="Ver a demonstração com dados simulados" Style="{StaticResource Button.Link}" HorizontalContentAlignment="Center" Margin="0,10,0,0" Command="{Binding OpenDemoCommand}" />
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

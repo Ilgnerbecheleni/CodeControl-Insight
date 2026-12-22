@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Insight (demonstração)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "compilar",
+      "program": "${workspaceFolder}/src/CodeControl.Insight.Desktop/bin/Debug/net10.0-windows/CodeControlInsight.exe",
+      "args": ["--demo"],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Insight (dados reais)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "compilar",
+      "program": "${workspaceFolder}/src/CodeControl.Insight.Desktop/bin/Debug/net10.0-windows/CodeControlInsight.exe",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

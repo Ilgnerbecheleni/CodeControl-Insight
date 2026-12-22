@@ -1,0 +1,44 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.Panels.VariableDetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource PanelFooter}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Ver histórico" c:Glyph.Data="{StaticResource Icon.History}" Command="{Binding OpenHistoryCommand}" />
+        <Button Content="Configurar" c:Glyph.Data="{StaticResource Icon.Wrench}" Command="{Binding ConfigureCommand}" Visibility="{Binding CanConfigure, Converter={c:Show}}" Margin="10,0,0,0" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="24,20">
+        <DockPanel DataContext="{Binding Item}">
+          <c:StatusPill DockPanel.Dock="Right" Text="{Binding StatusText}" Kind="{Binding Status}" VerticalAlignment="Top" Margin="0,8,0,0" />
+          <StackPanel>
+            <TextBlock><Run Text="{Binding ValueText, Mode=OneWay}" FontSize="34" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding UnitText, Mode=OneWay}" FontSize="16" Foreground="{DynamicResource TextMuted}" /></TextBlock>
+            <TextBlock Text="{Binding LastKnownText}" Style="{StaticResource Text.Muted}" FontSize="13" Visibility="{Binding LastKnownText, Converter={c:Show}}" />
+            <TextBlock Text="{Binding UpdatedText}" Style="{StaticResource Text.Muted}" />
+          </StackPanel>
+        </DockPanel>
+        <TextBlock Text="{Binding ChartTitle}" Style="{StaticResource Text.Section}" Margin="0,22,0,8" />
+        <Grid Height="210">
+          <c:HistoryChart Model="{Binding Chart}" Visibility="{Binding HasChart, Converter={c:Show}}" />
+          <TextBlock Text="{Binding ChartMessage}" Style="{StaticResource Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasChart, Converter={c:Show Not=True}}" />
+        </Grid>
+        <TextBlock Text="Detalhes" Style="{StaticResource Text.Section}" Margin="0,18,0,8" />
+        <ItemsControl ItemsSource="{Binding Facts}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Margin="0,0,12,13">
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Muted}" />
+                <TextBlock Text="{Binding Value}" ToolTip="{Binding Value}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

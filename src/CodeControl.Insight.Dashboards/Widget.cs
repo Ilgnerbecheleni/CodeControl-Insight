@@ -78,7 +78,7 @@ public sealed record WidgetDefinition(
 
     public bool UsesScale => Type is WidgetType.Gauge or WidgetType.LevelBar or WidgetType.Tank or WidgetType.Thermometer or WidgetType.LineChart;
     public bool UsesLimits => Type is WidgetType.NumericValue or WidgetType.Gauge or WidgetType.LevelBar or WidgetType.Tank or WidgetType.Thermometer;
-    public bool UsesHistory => Type is WidgetType.LineChart or WidgetType.BarChart or WidgetType.ProductionChart or WidgetType.Availability;
+    public bool UsesHistory => Type is WidgetType.LineChart or WidgetType.ProductionChart or WidgetType.Availability;
     public bool UsesNumber => NeedsVariable && Type is not (WidgetType.DigitalState or WidgetType.HourMeter or WidgetType.VariableTable or WidgetType.Availability);
     public bool UsesText => Type is WidgetType.Text;
     public bool UsesColor => Type is not (WidgetType.DigitalState or WidgetType.VariableTable or WidgetType.AlarmList or WidgetType.Separator);
@@ -107,7 +107,7 @@ public static class WidgetCatalog
         new(WidgetType.Counter, "Contador", "Total, produção do dia e do turno", 6, 5, 5, 4, 1, Counter),
         new(WidgetType.HourMeter, "Horímetro", "Horas de funcionamento e manutenção", 6, 5, 5, 4, 1, HourMeter),
         new(WidgetType.LineChart, "Gráfico de linhas", "Tendência de uma ou mais variáveis", 12, 8, 6, 5, 6, Trends),
-        new(WidgetType.BarChart, "Gráfico de barras", "Compara o valor atual das variáveis", 10, 7, 6, 5, 8, Numbers),
+        new(WidgetType.BarChart, "Gráfico de barras", "Compara valores atuais, cada um na sua escala", 10, 7, 6, 5, 8, Numbers),
         new(WidgetType.ProductionChart, "Produção por período", "Quantidade por hora ou por dia", 12, 7, 6, 5, 1, Counter),
         new(WidgetType.GoalProgress, "Meta de produção", "Progresso da meta diária", 6, 5, 5, 4, 1, Counter),
         new(WidgetType.VariableTable, "Tabela de variáveis", "Lista com valor e situação", 10, 7, 6, 4, 32, All),

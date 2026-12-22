@@ -1,0 +1,65 @@
+<UserControl x:Class="CodeControl.Insight.Desktop.Pages.Panels.AlarmRuleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CodeControl.Insight.Desktop.Controls"
+             xmlns:m="clr-namespace:CodeControl.Insight.Desktop.Mvvm">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource PanelFooter}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Cancelar" Command="{Binding DataContext.ClosePanelCommand, RelativeSource={RelativeSource AncestorType=Window}}" Margin="0,0,10,0" />
+        <Button Content="Salvar" Style="{StaticResource Button.Primary}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsIdle}" IsDefault="True" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="24,18">
+        <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,0,16" Visibility="{Binding IsFromLimits, Converter={c:Show}}">
+          <TextBlock Text="Este alarme vem do limite definido na variável. Para mudar o limite, use a configuração dela em Dispositivos." Style="{StaticResource Text.Wrap}" />
+        </Border>
+        <StackPanel IsEnabled="{Binding CanChangeSource}">
+          <c:FormField Label="Avisar quando houver" IsRequired="True">
+            <ComboBox ItemsSource="{x:Static m:Options.AlarmTypes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Type}" />
+          </c:FormField>
+          <c:FormField Label="Variável" IsRequired="True" Error="{Binding Errors[VariableId]}" Visibility="{Binding NeedsVariable, Converter={c:Show}}">
+            <Grid>
+              <ComboBox ItemsSource="{Binding Variables}" DisplayMemberPath="Label" SelectedItem="{Binding Variable}" Visibility="{Binding HasVariables, Converter={c:Show}}" />
+              <TextBlock Text="Nenhuma variável cadastrada combina com este tipo de alarme." Style="{StaticResource Text.Wrap}" Visibility="{Binding HasVariables, Converter={c:Show Not=True}}" />
+            </Grid>
+          </c:FormField>
+          <c:FormField Label="Dispositivo" IsRequired="True" Error="{Binding Errors[DeviceId]}" Visibility="{Binding NeedsVariable, Converter={c:Show Not=True}}">
+            <ComboBox ItemsSource="{Binding Devices}" DisplayMemberPath="Name" SelectedItem="{Binding Device}" />
+          </c:FormField>
+          <c:FormField Label="{Binding ThresholdLabel}" IsRequired="True" Error="{Binding Errors[Threshold]}" Visibility="{Binding NeedsThreshold, Converter={c:Show}}">
+            <TextBox Text="{Binding Threshold, UpdateSourceTrigger=PropertyChanged}" />
+          </c:FormField>
+        </StackPanel>
+        <c:FormField Label="Estado que gera o alarme" Visibility="{Binding UsesState, Converter={c:Show}}">
+          <UniformGrid Columns="2">
+            <RadioButton Style="{StaticResource Segment}" GroupName="Trigger" Content="{Binding ActiveText}" IsChecked="{Binding TriggerState}" Margin="0,0,6,0" />
+            <RadioButton Style="{StaticResource Segment}" GroupName="Trigger" Content="{Binding InactiveText}" IsChecked="{Binding TriggerState, Converter={c:Not}}" />
+          </UniformGrid>
+        </c:FormField>
+        <c:FormField Label="Nome do alarme" IsRequired="True" Error="{Binding Errors[Name]}">
+          <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        </c:FormField>
+        <c:FormField Label="Prioridade">
+          <ComboBox ItemsSource="{x:Static m:Options.Priorities}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Priority}" />
+        </c:FormField>
+        <CheckBox Content="Alarme ativo" Style="{StaticResource Switch}" IsChecked="{Binding IsEnabled}" Margin="0,0,0,10" />
+        <Expander Header="Evitar avisos repetidos">
+          <StackPanel>
+            <c:FormField Label="Histerese" Error="{Binding Errors[Hysteresis]}" Visibility="{Binding UsesHysteresis, Converter={c:Show}}"
+                         Help="Quanto o valor precisa voltar além do limite para o alarme normalizar. Evita que ele ligue e desligue quando o valor oscila perto do limite.">
+              <TextBox Text="{Binding Hysteresis, UpdateSourceTrigger=PropertyChanged}" />
+            </c:FormField>
+            <c:FormField Label="Só ativar depois de, em segundos" Error="{Binding Errors[ActivationDelaySeconds]}">
+              <TextBox Text="{Binding ActivationDelay, UpdateSourceTrigger=PropertyChanged}" />
+            </c:FormField>
+            <c:FormField Label="Só normalizar depois de, em segundos" Error="{Binding Errors[NormalizationDelaySeconds]}">
+              <TextBox Text="{Binding NormalizationDelay, UpdateSourceTrigger=PropertyChanged}" />
+            </c:FormField>
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

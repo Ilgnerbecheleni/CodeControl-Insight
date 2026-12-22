@@ -167,18 +167,23 @@ public sealed class SimulatedBoard(string hardwareId, TimeProvider clock, int se
         await PublishAsync(ProtocolTopics.Telemetry, payload, false);
     }
 
+    /// <summary>Corrente da variação automática: uma onda lenta, de horas, somada a uma rápida, de minutos.</summary>
+    public static double AutomaticSignal(double unixSeconds, int channelIndex, int seed) =>
+        11.5 + 1.2 * channelIndex
+        + 2.4 * Math.Sin(2 * Math.PI * (unixSeconds / (9000 + 2600 * channelIndex) + seed * 0.13))
+        + 0.6 * Math.Sin(2 * Math.PI * (unixSeconds / (240 + 90 * channelIndex) + seed * 0.13));
+
     private void Advance(DateTimeOffset now, double elapsed)
     {
         var t = now.ToUnixTimeMilliseconds() / 1000.0;
         for (var i = 0; i < AnalogChannels.Length; i++)
         {
             var input = _inputs[AnalogChannels[i]];
-            var period = 240 + 90 * i;
             input.Current = input.Signal switch
             {
                 SimulatedSignal.Manual => input.Manual,
                 SimulatedSignal.BrokenWire => 0,
-                _ => 11.5 + 1.2 * i + 3 * Math.Sin(2 * Math.PI * (t / period + seed * 0.13)) + 0.06 * (_random.NextDouble() - 0.5)
+                _ => AutomaticSignal(t, i, seed) + 0.06 * (_random.NextDouble() - 0.5)
             };
         }
         foreach (var channel in DigitalChannels)
