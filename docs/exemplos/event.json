@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "deviceId": "CC-AQ-0001",
+  "bootId": "boot-001",
+  "sequence": 1543,
+  "timestamp": "2027-01-01T10:30:00.420Z",
+  "digital": { "DI3": false }
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CodeControl.Insight.Application\CodeControl.Insight.Application.csproj" />
+    <PackageReference Include="MQTTnet" />
+    <PackageReference Include="MQTTnet.Server" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CodeControl.Insight.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "deviceId": "CC-AQ-0001",
+  "bootId": "boot-001",
+  "sequence": 1542,
+  "timestamp": "2027-01-01T10:30:00Z",
+  "analog": { "AI1": 12.5, "AI2": 8.2, "AI3": 16.7, "AI4": 4.1 },
+  "digital": { "DI1": true, "DI2": false, "DI3": true, "DI4": false },
+  "counters": { "DI1": 1542, "DI2": 324, "DI3": 0, "DI4": 0 },
+  "runtimeSeconds": { "DI1": 3600, "DI2": 1800 },
+  "rssi": -62,
+  "uptimeSeconds": 86400
+}

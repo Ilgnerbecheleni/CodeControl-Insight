@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "deviceId": "CC-AQ-0001",
+  "model": "CC-ACQ-4AI4DI",
+  "firmware": "1.0.0",
+  "hardwareRevision": "A",
+  "capabilities": ["pair", "identify", "config"],
+  "pairing": { "owner": null, "requiresCode": false }
+}

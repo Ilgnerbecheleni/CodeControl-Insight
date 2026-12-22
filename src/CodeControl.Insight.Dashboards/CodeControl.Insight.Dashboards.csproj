@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CodeControl.Insight.Application\CodeControl.Insight.Application.csproj" />
+  </ItemGroup>
+</Project>
