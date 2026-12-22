@@ -30,7 +30,7 @@ public static class ChartFactory
             if (!units.TryGetValue(key, out var axis))
             {
                 axis = units[key] = axes.Count;
-                axes.Add(isState ? StateAxis() : ValueAxis(variable.Unit, axes.Count > 0, min, max));
+                axes.Add(isState ? StateAxis(lines.Count(l => l.History.Shape == SeriesShape.Step) == 1 ? variable : null) : ValueAxis(variable.Unit, axes.Count > 0, min, max));
             }
             var points = line.History.Points.Select(p => new DateTimePoint(p.Utc.ToLocalTime(), p.Value)).ToList();
             var decimals = line.Decimals ?? Present.Decimals(variable);
@@ -101,5 +101,10 @@ public static class ChartFactory
         Labeler = v => v.ToString("#,0.##")
     };
 
-    private static Axis StateAxis() => new() { MinLimit = -0.05, MaxLimit = 1.25, IsVisible = false };
+    // Com um único estado, o eixo mostra os textos dele. Com vários, cada um tem os seus e só a dica os mostra.
+    private static Axis StateAxis(Variable? only) => new()
+    {
+        MinLimit = -0.05, MaxLimit = 1.25, IsVisible = only is not null, MinStep = 1, ForceStepToMin = true, SeparatorsPaint = null,
+        LabelsPaint = ChartTheme.Text, TextSize = 12, Labeler = v => only is not null && v is 0 or 1 ? Present.State(v > 0.5, only!) : ""
+    };
 }
