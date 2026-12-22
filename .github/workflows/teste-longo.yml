@@ -1,0 +1,26 @@
+name: Teste de longa duração
+
+# Iniciado à mão em Actions > Teste de longa duração > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: Duração em minutos (até 340)
+        default: "120"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/CodeControl.Insight.Tests -c Release --filter FullyQualifiedName~LongRun --logger "console;verbosity=detailed"
+        env:
+          INSIGHT_SOAK_MINUTES: ${{ inputs.minutos }}

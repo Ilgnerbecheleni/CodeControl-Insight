@@ -37,7 +37,7 @@ dotnet test tests/CodeControl.Insight.Tests
 | Longa duração | `$env:INSIGHT_SOAK_MINUTES=480` e `dotnet test tests/CodeControl.Insight.Tests --filter FullyQualifiedName~LongRun` |
 | Passeio pelas telas | `dotnet run --project tests/CodeControl.Insight.UiTour -- demo artifacts/telas` abre o aplicativo real, percorre as telas, grava imagens e falha se houver erro |
 
-O GitHub Actions executa tudo isso a cada envio, exceto a versão longa, e publica o instalador e as imagens das telas como artefatos.
+O GitHub Actions executa tudo isso a cada envio e publica o instalador e as imagens das telas como artefatos. A versão longa é iniciada à mão em Actions > Teste de longa duração.
 
 ## Gerar o instalador
 
