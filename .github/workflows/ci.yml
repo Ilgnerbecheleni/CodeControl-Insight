@@ -67,17 +67,15 @@ jobs:
       - run: dotnet test tests/CodeControl.Insight.Tests -c Release --no-build
       # Abre o aplicativo de verdade, percorre as telas e falha se houver erro de vinculação ou exceção.
       - name: Percorrer as telas (primeiro acesso)
-        run: |
-          $p = Start-Process -FilePath tests/CodeControl.Insight.UiTour/bin/Release/net10.0-windows/CodeControl.Insight.UiTour.exe -ArgumentList 'first-run','artifacts/telas/primeiro-acesso' -PassThru -Wait
-          Get-Content artifacts/telas/primeiro-acesso/log.txt
-          exit $p.ExitCode
+        run: tests/CodeControl.Insight.UiTour/bin/Release/net10.0-windows/CodeControl.Insight.UiTour.exe first-run artifacts/telas/primeiro-acesso
         timeout-minutes: 6
       - name: Percorrer as telas (demonstração)
-        run: |
-          $p = Start-Process -FilePath tests/CodeControl.Insight.UiTour/bin/Release/net10.0-windows/CodeControl.Insight.UiTour.exe -ArgumentList 'demo','artifacts/telas/demonstracao' -PassThru -Wait
-          Get-Content artifacts/telas/demonstracao/log.txt
-          exit $p.ExitCode
+        run: tests/CodeControl.Insight.UiTour/bin/Release/net10.0-windows/CodeControl.Insight.UiTour.exe demo artifacts/telas/demonstracao
+        if: always()
         timeout-minutes: 8
+      - name: Logs do aplicativo em caso de falha
+        if: failure()
+        run: Get-ChildItem artifacts/telas -Recurse -Filter *.log | Get-Content
       - uses: actions/upload-artifact@v4
         if: always()
         with:
